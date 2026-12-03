@@ -130,7 +130,6 @@ def _check_temperature(user_id: str, endpoint_id: str, states: dict, ts: str, la
             event_gateway.send_temperature_change_report(user_id, endpoint_id, new_temp, ts)
         except Exception as exc:
             print(f"[poller] Temperature ChangeReport failed for {endpoint_id}: {exc}")
-
-    token_store.save_sensor_state(user_id, endpoint_id, str(new_temp), ts if changed else None, label)
+        token_store.save_sensor_state(user_id, endpoint_id, str(new_temp), ts, label)
 
 
