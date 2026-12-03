@@ -110,26 +110,23 @@ def _check_site(user_id: str, site_oid: str, devices: list[dict]) -> None:
             token_store.save_sensor_state(user_id, endpoint_id, new_state, ts, label)
 
 
-_TEMPERATURE_CHANGE_THRESHOLD = 0.5
-
-
 def _check_temperature(user_id: str, endpoint_id: str, states: dict, ts: str, label: str = "") -> None:
     raw = states.get("core:TemperatureState")
     if raw is None:
         return
 
-    new_temp = round(float(raw), 1)
+    new_temp_str = str(round(float(raw), 1))
     stored = token_store.get_sensor_state(user_id, endpoint_id)
-    old_temp = round(float(stored["state"]), 1) if stored and stored["state"] is not None else None
+    old_temp_str = stored["state"] if stored else None
 
-    changed = old_temp is None or abs(new_temp - old_temp) >= _TEMPERATURE_CHANGE_THRESHOLD
-    if changed:
-        if old_temp is not None:
-            print(f"[poller] temperature change: user={user_id} {endpoint_id} {old_temp} → {new_temp}")
-        try:
-            event_gateway.send_temperature_change_report(user_id, endpoint_id, new_temp, ts)
-        except Exception as exc:
-            print(f"[poller] Temperature ChangeReport failed for {endpoint_id}: {exc}")
-        token_store.save_sensor_state(user_id, endpoint_id, str(new_temp), ts, label)
+    if new_temp_str == old_temp_str:
+        return
+
+    print(f"[poller] temperature change: user={user_id} {endpoint_id} {old_temp_str} → {new_temp_str}")
+    try:
+        event_gateway.send_temperature_change_report(user_id, endpoint_id, float(new_temp_str), ts)
+    except Exception as exc:
+        print(f"[poller] Temperature ChangeReport failed for {endpoint_id}: {exc}")
+    token_store.save_sensor_state(user_id, endpoint_id, new_temp_str, ts, label)
 
 
